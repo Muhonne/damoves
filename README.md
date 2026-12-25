@@ -8,7 +8,7 @@ Android uses Kotlin, platform views, and `VideoView`; iOS uses SwiftUI and AVFou
 
 - Search the grid by move name and tap a tile to play its video once. Tap the video to close it; leaving the app stops playback.
 - The floating dice loops a random move from the full library, regardless of the search filter. The sound toggle persists across launches.
-- **Add clip** opens the system picker (Photos or Files on iOS). Choose a range, preview it, fine-tune the start/end in 0.5-second steps, enter a name, and save. The private copy appears in the grid, search, and dice; the original is untouched.
+- **+ Add clip** opens the system picker. Videos longer than 1 minute start by selecting a 30-second section on a full-video filmstrip; shorter videos open straight into the trimmer. Fine-tune start/end by dragging bracket handles, scrubbing the playhead, tapping **Set here**, or nudging in 0.5-second steps, then enter a name and save. The private copy appears in the grid, search, and dice; the original is untouched.
 - Long-press an imported move to edit it as a new copy or delete it. Uninstalling the app removes imported moves.
 - Trimming uses fast passthrough export. The saved range can start at an earlier video keyframe. Export support depends on source codecs; MP4 with H.264/AAC is recommended.
 

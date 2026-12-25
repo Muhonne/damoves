@@ -1,0 +1,4 @@
+• New 2-step clip maker for videos over 1 minute: slide a 30-second window on a full-video filmstrip, then zoom in to trim with precision.
+• Upgraded trim controls with filmstrip previews, draggable bracket handles, live playhead scrubbing, "Set here" markers, and grouped ±0.5s hold-to-repeat fine-tuning.
+• Tap the video preview to play/pause while trimming.
+• Polished dark UI with one-tap search clear, helpful empty states, and a fading move-name pill during playback.

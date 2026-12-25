@@ -1,0 +1,1 @@
+Offline dance-move video library. Search, trim clips, and review between songs.

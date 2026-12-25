@@ -1,0 +1,24 @@
+Keep every dance move you learn right in your pocket—ready to check between songs, even in a basement club with zero signal.
+
+Damoves is a fast, minimal, dark-themed offline video library built specifically for social dancers (salsa, bachata, zouk, west coast swing, lindy hop, kizomba, and more). Turn messy class recap videos into a clean, searchable grid of short move clips in seconds.
+
+FIND & REVIEW IN ONE TAP
+• Clean 3-column dark grid with crisp video-frame thumbnails and readable move names.
+• Instant live search with one-tap clear so you can check a figure before the next song starts.
+• Tap any move to play it full screen once, or tap the video to jump straight back to your library.
+• Persistent Sound on / Sound off toggle so you never blast audio in a quiet room by accident.
+
+PRACTICE WITH THE MOVE DICE
+• Tap the floating dice button to roll a random move from your entire library—even while a search filter is active.
+• Dice selections loop the chosen move continuously until you tap to close, making solo or partner drills effortless.
+
+BUILT FOR LONG CLASS RECAP VIDEOS
+• Import any video from your device using Android's system picker—no broad gallery permissions needed.
+• Smart 2-step clip maker for videos over 1 minute: first slide a 30-second frame across the full-video filmstrip to isolate the move, then zoom in to fine-tune the exact start and end.
+• Precision trimming controls: drag filmstrip bracket handles, scrub the playhead, tap "Set here" to mark start or end on the exact beat, or hold −0.5s / +0.5s to nudge cleanly.
+• Fast lossless passthrough export keeps your original video untouched and saves a private offline clip in seconds.
+• Long-press any imported move to re-edit it or delete it anytime.
+
+100% OFFLINE & PRIVATE
+• Works completely offline—no internet permission, no accounts, no cloud uploads, no ads, and no tracking.
+• Your clips stay strictly on your device.

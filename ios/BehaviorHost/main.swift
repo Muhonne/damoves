@@ -9,7 +9,7 @@ private final class FixtureSound: SoundPreferences {
     func save(_ enabled: Bool) { self.enabled = enabled }
 }
 private let actions = ["search", "setSound", "open", "rollDice", "clearChoice", "requestDelete", "cancelDelete", "confirmDelete"]
-private let editorActions = ["setStart", "setEnd", "setName", "togglePreview", "previewEnded", "save", "completeSave", "clearError"]
+private let editorActions = ["setWindowStart", "confirmWindow", "changeWindow", "setStart", "setEnd", "setName", "togglePreview", "previewEnded", "save", "completeSave", "clearError"]
 private let playerActions = ["completed", "close", "leave", "failed"]
 private let navigationActions = ["openPlayer", "openEditor", "close"]
 private func string(_ object: [String: Any], _ key: String) throws -> String {
@@ -45,7 +45,11 @@ private func describe(_ player: PlayerCore) -> [String: Any] {
 
 private func describe(_ editor: EditorCore, lastExport: [String: Any]?, exportCount: Int) -> [String: Any] {
     ["ok": true, "name": "Editor", "actions": editorActions, "lastExport": lastExport as Any? ?? NSNull(), "exportCount": exportCount,
-     "state": ["duration": editor.duration, "start": editor.start, "end": editor.end,
+     "state": ["duration": editor.duration, "step": editor.step.rawValue,
+               "requiresWindowSelection": editor.requiresWindowSelection,
+               "windowStart": editor.windowStart, "windowEnd": editor.windowEnd,
+               "start": editor.start, "end": editor.end,
+               "previewStart": editor.previewStart, "previewEnd": editor.previewEnd,
                "name": editor.name, "previewing": editor.previewing, "saving": editor.saving,
                "saved": editor.saved, "error": editor.error as Any? ?? NSNull(), "sourceFailed": editor.sourceFailed, "prepared": editor.prepared]]
 }
@@ -123,7 +127,7 @@ while let line = readLine() {
             let deferred = request["deferSave"] == nil ? false : try bool(request, "deferSave")
             guard duration > 0 else { throw RequestError.invalid("duration must be positive") }
             editor = EditorCore()
-            if available { editor.send(.prepare(duration: duration, start: 0, end: duration)) }
+            if available { editor.send(.prepare(duration: duration)) }
             else { editor.send(.sourceFailed) }
             editor.send(.setName(name))
             saveSucceeds = outcome
@@ -148,6 +152,9 @@ while let line = readLine() {
             }
         case "do" where focusedEditor:
             switch try string(request, "action") {
+            case "setWindowStart": editor.send(.setWindowStart(try integer(request, "value")))
+            case "confirmWindow": editor.send(.confirmWindow)
+            case "changeWindow": editor.send(.changeWindow)
             case "setStart": editor.send(.setStart(try integer(request, "value")))
             case "setEnd": editor.send(.setEnd(try integer(request, "value")))
             case "setName": editor.send(.setName(try string(request, "value")))

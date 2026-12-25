@@ -2,13 +2,16 @@ package com.example.soundboard
 
 import android.app.Activity
 import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Bundle
-import android.widget.FrameLayout
-import android.widget.Toast
-import android.widget.VideoView
 import android.view.Gravity
 import android.view.View
+import android.widget.FrameLayout
+import android.widget.TextView
+import android.widget.Toast
+import android.widget.VideoView
 
 class PlayerActivity : Activity() {
     private lateinit var videoView: VideoView
@@ -18,6 +21,7 @@ class PlayerActivity : Activity() {
         super.onCreate(savedInstanceState)
         val videoResId = intent.getIntExtra(VIDEO_EXTRA, 0)
         val loop = intent.getBooleanExtra(LOOP_EXTRA, false)
+        val moveName = intent.getStringExtra(NAME_EXTRA).orEmpty()
         playback = PlayerCore(loop)
         if (videoResId == 0 && intent.getStringExtra("uri") == null) {
             finish()
@@ -48,6 +52,25 @@ class PlayerActivity : Activity() {
             }
         }
         root.addView(videoView, FrameLayout.LayoutParams(-1, -1, Gravity.CENTER))
+        if (moveName.isNotEmpty()) {
+            val density = resources.displayMetrics.density
+            val badge = TextView(this).apply {
+                text = if (loop) "$moveName  ·  ↻ Looping" else moveName
+                textSize = 14f
+                typeface = Typeface.DEFAULT_BOLD
+                setTextColor(Color.WHITE)
+                setPadding((14 * density).toInt(), (7 * density).toInt(), (14 * density).toInt(), (7 * density).toInt())
+                background = GradientDrawable().apply {
+                    setColor(Color.argb(175, 16, 17, 20))
+                    cornerRadius = 999f * density
+                }
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            }
+            root.addView(badge, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply {
+                topMargin = (14 * density).toInt()
+            })
+            badge.animate().alpha(0f).setStartDelay(2600L).setDuration(450L).start()
+        }
         val closePlayer = View.OnClickListener {
             playback.send(PlayerCore.Action.Close)
             videoView.stopPlayback()
@@ -70,5 +93,6 @@ class PlayerActivity : Activity() {
     companion object {
         const val VIDEO_EXTRA = "video"
         const val LOOP_EXTRA = "loop"
+        const val NAME_EXTRA = "moveName"
     }
 }

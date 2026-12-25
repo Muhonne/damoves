@@ -17,7 +17,7 @@ private class FixtureSound(var enabled: Boolean) : SoundPreferences {
 
 private val json = GsonBuilder().serializeNulls().create()
 private val actions = listOf("search", "setSound", "open", "rollDice", "clearChoice", "requestDelete", "cancelDelete", "confirmDelete")
-private val editorActions = listOf("setStart", "setEnd", "setName", "togglePreview", "previewEnded", "save", "completeSave", "clearError")
+private val editorActions = listOf("setWindowStart", "confirmWindow", "changeWindow", "setStart", "setEnd", "setName", "togglePreview", "previewEnded", "save", "completeSave", "clearError")
 private val playerActions = listOf("completed", "close", "leave", "failed")
 private val navigationActions = listOf("openPlayer", "openEditor", "close")
 
@@ -102,7 +102,7 @@ fun main() {
                     val deferred = if (request.has("deferSave")) bool(request, "deferSave") else false
                     require(duration > 0) { "duration must be positive" }
                     editor = EditorCore()
-                    if (available) editor.send(EditorCore.Action.Prepare(duration, 0, duration))
+                    if (available) editor.send(EditorCore.Action.Prepare(duration))
                     else editor.send(EditorCore.Action.SourceFailed)
                     editor.send(EditorCore.Action.SetName(name))
                     saveSucceeds = outcome
@@ -123,6 +123,9 @@ fun main() {
                     "failed" -> player.send(PlayerCore.Action.Failed)
                     else -> error("Unknown action")
                 } else if (focusedEditor) when (string(request, "action")) {
+                    "setWindowStart" -> editor.send(EditorCore.Action.SetWindowStart(integer(request, "value")))
+                    "confirmWindow" -> editor.send(EditorCore.Action.ConfirmWindow)
+                    "changeWindow" -> editor.send(EditorCore.Action.ChangeWindow)
                     "setStart" -> editor.send(EditorCore.Action.SetStart(integer(request, "value")))
                     "setEnd" -> editor.send(EditorCore.Action.SetEnd(integer(request, "value")))
                     "setName" -> editor.send(EditorCore.Action.SetName(string(request, "value")))
@@ -160,7 +163,11 @@ fun main() {
             else if (focusedPlayer) mapOf("ok" to true, "name" to "Player", "actions" to playerActions,
                 "state" to mapOf("loop" to player.loop, "closed" to player.closed, "error" to player.error))
             else if (focusedEditor) mapOf("ok" to true, "name" to "Editor", "actions" to editorActions, "lastExport" to lastExport, "exportCount" to exportCount,
-                "state" to mapOf("duration" to editor.duration, "start" to editor.start, "end" to editor.end,
+                "state" to mapOf("duration" to editor.duration, "step" to editor.step.wireName,
+                    "requiresWindowSelection" to editor.requiresWindowSelection,
+                    "windowStart" to editor.windowStart, "windowEnd" to editor.windowEnd,
+                    "start" to editor.start, "end" to editor.end,
+                    "previewStart" to editor.previewStart, "previewEnd" to editor.previewEnd,
                     "name" to editor.name, "previewing" to editor.previewing, "saving" to editor.saving,
                     "saved" to editor.saved, "error" to editor.error, "sourceFailed" to editor.sourceFailed, "prepared" to editor.prepared))
             else mapOf("ok" to true, "name" to "Browse", "actions" to actions,

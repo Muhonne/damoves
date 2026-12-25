@@ -161,11 +161,20 @@ for (const [platform, path] of hosts) {
   test(`${platform}: trim, preview, validate and save a selected clip`, async () => journey(path, async s => {
     let r = await s.request({ op: 'initEditor', duration: 4000, name: '', saveSucceeds: true });
     assert.equal(r.name, 'Editor');
-    assert.deepEqual(r.state, { duration: 4000, start: 0, end: 4000, name: '', previewing: false, saving: false, saved: false, error: null, sourceFailed: false, prepared: true });
+    assert.deepEqual(r.state, {
+      duration: 4000, step: 'trim', requiresWindowSelection: false,
+      windowStart: 0, windowEnd: 4000, start: 0, end: 4000,
+      previewStart: 0, previewEnd: 4000,
+      name: '', previewing: false, saving: false, saved: false, error: null, sourceFailed: false, prepared: true,
+    });
+    r = await s.request({ op: 'do', action: 'changeWindow' });
+    assert.equal(r.state.step, 'trim', 'short clips do not enter window selection');
     r = await s.request({ op: 'do', action: 'setStart', value: 500 });
     r = await s.request({ op: 'do', action: 'setEnd', value: 3000 });
     assert.equal(r.state.start, 500);
     assert.equal(r.state.end, 3000);
+    assert.equal(r.state.previewStart, 500);
+    assert.equal(r.state.previewEnd, 3000);
     r = await s.request({ op: 'do', action: 'togglePreview' });
     assert.equal(r.state.previewing, true);
     r = await s.request({ op: 'do', action: 'previewEnded' });
@@ -186,14 +195,92 @@ for (const [platform, path] of hosts) {
     assert.deepEqual(r.lastExport, { name: 'New move', start: 500, end: 3000 });
   }));
 
+  test(`${platform}: videos longer than one minute require picking a 30s window before trimming`, async () => journey(path, async s => {
+    let r = await s.request({ op: 'initEditor', duration: 60000, name: 'Exact minute', saveSucceeds: true });
+    assert.equal(r.state.requiresWindowSelection, false);
+    assert.equal(r.state.step, 'trim');
+    assert.equal(r.state.windowEnd, 60000);
+
+    r = await s.request({ op: 'initEditor', duration: 150000, name: 'Social combo', saveSucceeds: true });
+    assert.equal(r.state.requiresWindowSelection, true);
+    assert.equal(r.state.step, 'selectWindow');
+    assert.equal(r.state.windowStart, 0);
+    assert.equal(r.state.windowEnd, 30000);
+    assert.equal(r.state.previewStart, 0);
+    assert.equal(r.state.previewEnd, 30000);
+
+    r = await s.request({ op: 'do', action: 'save' });
+    assert.equal(r.state.saving, false, 'cannot save before confirming a 30s window');
+    assert.equal(r.lastExport, null);
+
+    r = await s.request({ op: 'do', action: 'setStart', value: 5000 });
+    assert.equal(r.state.start, 0, 'trim endpoints cannot change during window selection');
+
+    r = await s.request({ op: 'do', action: 'togglePreview' });
+    assert.equal(r.state.previewing, true);
+    r = await s.request({ op: 'do', action: 'setWindowStart', value: 45000 });
+    assert.equal(r.state.previewing, false, 'moving the 30s window stops preview');
+    assert.equal(r.state.windowStart, 45000);
+    assert.equal(r.state.windowEnd, 75000);
+    assert.equal(r.state.previewStart, 45000);
+    assert.equal(r.state.previewEnd, 75000);
+
+    r = await s.request({ op: 'do', action: 'setWindowStart', value: 140000 });
+    assert.equal(r.state.windowStart, 120000, 'window start clamps so the window stays 30s long');
+    assert.equal(r.state.windowEnd, 150000);
+    r = await s.request({ op: 'do', action: 'setWindowStart', value: -5000 });
+    assert.equal(r.state.windowStart, 0);
+    assert.equal(r.state.windowEnd, 30000);
+
+    await s.request({ op: 'do', action: 'setWindowStart', value: 50000 });
+    r = await s.request({ op: 'do', action: 'confirmWindow' });
+    assert.equal(r.state.step, 'trim');
+    assert.equal(r.state.start, 50000);
+    assert.equal(r.state.end, 80000);
+
+    r = await s.request({ op: 'do', action: 'setStart', value: 10000 });
+    assert.equal(r.state.start, 50000, 'trim start clamps to the selected 30s window');
+    r = await s.request({ op: 'do', action: 'setEnd', value: 120000 });
+    assert.equal(r.state.end, 80000, 'trim end clamps to the selected 30s window');
+
+    await s.request({ op: 'do', action: 'setStart', value: 54000 });
+    r = await s.request({ op: 'do', action: 'setEnd', value: 62500 });
+    assert.equal(r.state.start, 54000);
+    assert.equal(r.state.end, 62500);
+
+    // Going back to window selection without moving preserves the fine trim
+    r = await s.request({ op: 'do', action: 'changeWindow' });
+    assert.equal(r.state.step, 'selectWindow');
+    r = await s.request({ op: 'do', action: 'confirmWindow' });
+    assert.equal(r.state.step, 'trim');
+    assert.equal(r.state.start, 54000);
+    assert.equal(r.state.end, 62500);
+
+    // Moving the 30s window resets fine trim to the new 30s window
+    await s.request({ op: 'do', action: 'changeWindow' });
+    await s.request({ op: 'do', action: 'setWindowStart', value: 90000 });
+    r = await s.request({ op: 'do', action: 'confirmWindow' });
+    assert.equal(r.state.start, 90000);
+    assert.equal(r.state.end, 120000);
+
+    await s.request({ op: 'do', action: 'setStart', value: 95000 });
+    await s.request({ op: 'do', action: 'setEnd', value: 103500 });
+    r = await s.request({ op: 'do', action: 'save' });
+    assert.equal(r.state.saved, true);
+    assert.deepEqual(r.lastExport, { name: 'Social combo', start: 95000, end: 103500 });
+  }));
+
   test(`${platform}: editor clamps endpoints and handles a failed export`, async () => journey(path, async s => {
     await s.request({ op: 'initEditor', duration: 4000, name: 'Imported move', saveSucceeds: false });
     let r = await s.request({ op: 'do', action: 'setStart', value: 9999 });
-    assert.equal(r.state.start, 3999);
+    assert.equal(r.state.start, 3500, 'start keeps at least a 0.5s selection');
     r = await s.request({ op: 'do', action: 'setEnd', value: -100 });
     assert.equal(r.state.end, 4000);
     r = await s.request({ op: 'do', action: 'setStart', value: -1 });
     assert.equal(r.state.start, 0);
+    r = await s.request({ op: 'do', action: 'setEnd', value: 200 });
+    assert.equal(r.state.end, 500, 'end keeps at least a 0.5s selection');
+    await s.request({ op: 'do', action: 'setEnd', value: 4000 });
     r = await s.request({ op: 'do', action: 'save' });
     assert.equal(r.state.saved, false);
     assert.equal(r.state.saving, false);
